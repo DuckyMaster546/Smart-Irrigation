@@ -8,10 +8,6 @@ The moisture classification and pump/LED decision live in hardware-independent `
 
 Project page: [Devpost](https://devpost.com/software/smart-irrigation-u3jm96) · Demo video: [`media/demo.mp4`](media/demo.mp4) (about 27 seconds)
 
-## Overview
-
-Home gardens and small farms waste water when irrigation runs on a fixed schedule instead of on what the soil actually needs. **Smart Irrigation** is a low-cost controller built from readily available sensors and an Arduino Uno. It continuously monitors soil moisture, temperature, and humidity, decides whether the soil is **Dry**, **Moist**, or **Wet**, and drives a water pump through a motor-driver channel. Status is printed to the serial monitor, and a two-colour LED shows the current state.
-
 ## How it works
 
 1. **Sense.** Read the soil moisture sensor, plus DHT11 humidity and temperature.
@@ -64,7 +60,7 @@ Components listed on the Devpost page and in the original README: Arduino Uno, D
 
 Pump 1 is turned on by setting `IN1` HIGH and `IN2` LOW, and off by setting both LOW. `pump1Off()` is defined but not called by the current loop.
 
-> **Note on the current behaviour.** In the firmware as committed, every soil band commands pump 1 on. Earlier revisions in this repository's history switched pump 1 off for the Moist and Wet bands (`Moist > Motor OFF`, `Wet > Motor OFF`, LED green). The refactor keeps the latest committed behaviour unchanged; restoring threshold-based shutoff is a natural next step, along with the fail-safe behaviour described on Devpost (making sure the pumps cannot run continuously if a sensor malfunctions).
+See [Limitations and current status](#limitations-and-current-status) for how the pump behaves in the current firmware.
 
 ## Quickstart
 
@@ -119,6 +115,13 @@ Smart-Irrigation/
 └── README.md
 ```
 
+## Limitations and current status
+
+* **Pump stays on in every band.** In the firmware as committed, every soil band commands pump 1 on. Earlier revisions in this repository's history switched pump 1 off for the Moist and Wet bands (`Moist > Motor OFF`, `Wet > Motor OFF`, LED green). The refactor keeps the latest committed behaviour unchanged; restoring threshold-based shutoff is a natural next step, along with the fail-safe behaviour described on Devpost (making sure the pumps cannot run continuously if a sensor malfunctions).
+* **Host-side testing only.** The 4,127 checks run the decision logic compiled with plain `g++` on a host machine across the full 0–1023 ADC range. They do not exercise real sensor ADC readings, the DHT11, the motor driver or the pump on hardware.
+* **Pump 2 and the LCD are not driven.** Pump 2's driver pins (`D4`, `D3`, `D11`) are configured as outputs but never commanded in `loop()`, and the I2C 16x2 LCD is constructed but never initialised or written.
+* **Not yet built:** the Devpost roadmap items (app integration, user-configurable thresholds and schedules, extra sensors, weather-based prediction).
+
 ## Roadmap
 
 Ideas listed on the Devpost page under "What's next":
@@ -138,10 +141,6 @@ Ideas listed on the Devpost page under "What's next":
 | **Dhruv Gupta** | Team member |
 
 Project page: [devpost.com/software/smart-irrigation-u3jm96](https://devpost.com/software/smart-irrigation-u3jm96)
-
-## Demo
-
-The project demo video is in [`media/demo.mp4`](media/demo.mp4) (about 27 seconds).
 
 ## License
 
