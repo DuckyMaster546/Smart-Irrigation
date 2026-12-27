@@ -144,7 +144,7 @@ Project page: [devpost.com/software/smart-irrigation-u3jm96](https://devpost.com
 
 ## License
 
-Released under the [MIT License](LICENSE). Copyright (c) 2026 Daksh Jain.
+Released under the [Apache License 2.0](LICENSE). Copyright (c) 2026 Daksh Jain.
 
 ## Contact
 
