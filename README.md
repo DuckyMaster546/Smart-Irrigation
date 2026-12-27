@@ -161,6 +161,10 @@ Ideas listed on the Devpost page under "What's next":
 
 Project page: [devpost.com/software/smart-irrigation-u3jm96](https://devpost.com/software/smart-irrigation-u3jm96)
 
+## Demo
+
+The project demo video is in [`media/demo.mp4`](media/demo.mp4) (about 27 seconds).
+
 ## License
 
 Released under the [MIT License](LICENSE). Copyright (c) 2026 Daksh Jain.
