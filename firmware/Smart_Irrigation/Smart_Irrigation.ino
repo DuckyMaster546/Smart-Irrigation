@@ -1,139 +1,121 @@
+/*
+ * Smart Irrigation System - Arduino Uno
+ *
+ * Reads a soil moisture sensor (A0) and a DHT11 temperature/humidity sensor
+ * (D2), classifies the soil as Dry / Moist / Wet, drives pump 1 through a
+ * motor-driver channel (IN1 = 13, IN2 = 12, ENA = 9) and shows status on a
+ * two-colour LED (red = A2, green = A3). Readings and status are printed to
+ * the serial monitor at 9600 baud.
+ *
+ * Pin assignments and control behaviour are unchanged from the original
+ * Smart_Irrigation.ino. Pin definitions live in config.h; the moisture
+ * classification and pump/LED decision live in irrigation_logic.{h,cpp}.
+ */
+
 #include <LiquidCrystal_I2C.h>
 #include <Wire.h>
 #include <DHT.h>
 
-LiquidCrystal_I2C lcd(0x27, 16, 2);
+#include "config.h"
+#include "irrigation_logic.h"
 
-#define DHTPIN 2
+LiquidCrystal_I2C lcd(LCD_I2C_ADDRESS, LCD_COLUMNS, LCD_ROWS);
+
 #define DHTTYPE DHT11
 
-DHT dht(DHTPIN, DHTTYPE);
+DHT dht(DHT_PIN, DHTTYPE);
 
-// Define the pin numbers for pump 1
-const int IN1 = 13;
-const int IN2 = 12;
-const int ENA = 9;
-
-const int IN3 = 4;
-const int IN4 = 3;
-const int ENB = 11;
-
-int redPin = A2;
-int greenPin = A3;
-
-void Pump1_on(){
+// Pump 1 is switched on by driving IN1 HIGH and IN2 LOW.
+void pump1On() {
   Serial.println("-----------------------");
   Serial.println("Pumping on 1...");
-  digitalWrite(IN1, HIGH);   // Set IN1 to HIGH
-  digitalWrite(IN2, LOW);    // Set IN2 to LO
+  digitalWrite(PUMP1_IN1, HIGH);
+  digitalWrite(PUMP1_IN2, LOW);
 }
-void Pump1_off(){
+
+// Pump 1 is switched off by driving both IN1 and IN2 LOW.
+// Defined for completeness; the current decision logic never calls it.
+void pump1Off() {
   Serial.println("-----------------------");
   Serial.println("No water needed!");
-  digitalWrite(IN1, LOW);   // Set IN1 to HIGH
-  digitalWrite(IN2, LOW);    // Set IN2 to LOW
+  digitalWrite(PUMP1_IN1, LOW);
+  digitalWrite(PUMP1_IN2, LOW);
 }
-void Pump2_on(){
+
+// Pump 2 helpers, kept from the original sketch. They are not called by loop().
+void pump2On() {
   Serial.println("-----------------------");
   Serial.println("Pumping on 2...");
-  digitalWrite(IN3, HIGH);   // Set IN1 to HIGH
-  digitalWrite(IN4, LOW);    // Set IN2 to LOW
+  digitalWrite(PUMP2_IN3, HIGH);
+  digitalWrite(PUMP2_IN4, LOW);
 }
-void Pump2_off(){
+
+void pump2Off() {
   Serial.println("-----------------------");
   Serial.println("No water needed!");
-  digitalWrite(IN3, LOW);   // Set IN1 to HIGH
-  digitalWrite(IN4, LOW);    // Set IN2 to LOW
+  digitalWrite(PUMP2_IN3, LOW);
+  digitalWrite(PUMP2_IN4, LOW);
 }
-// void Pump3_on(){
-//   Serial.println("-----------------------");
-//   Serial.println("Pumping on 3...");
-//   digitalWrite(IN5, HIGH);   // Set IN1 to HIGH
-//   digitalWrite(IN6, LOW);    // Set IN2 to LOW
-// }
-// void Pump3_off(){
-//   Serial.println("-----------------------");
-//   Serial.println("No water needed!");
-//   digitalWrite(IN5, LOW);   // Set IN1 to HIGH
-//   digitalWrite(IN6, LOW);    // Set IN2 to LOW
-// }
-// void Pump4_on(){
-//   Serial.println("-----------------------");
-//   Serial.println("Pumping on 4...");
-//   digitalWrite(IN7, HIGH);   // Set IN1 to HIGH
-//   digitalWrite(IN8, LOW);    // Set IN2 to LOW
-// }
-// void Pump4_off(){
-//   Serial.println("-----------------------");
-//   Serial.println("No water needed!");
-//   digitalWrite(IN7, LOW);   // Set IN1 to HIGH
-//   digitalWrite(IN8, LOW);    // Set IN2 to LOW
-// }
 
 void setColor(int red, int green) {
-  analogWrite(redPin, red);
-  analogWrite(greenPin, green);
+  analogWrite(LED_RED_PIN, red);
+  analogWrite(LED_GREEN_PIN, green);
 }
 
-int soilMoisture = A0;
+void applyPump1(bool on) {
+  if (on) {
+    pump1On();
+  } else {
+    pump1Off();
+  }
+}
 
 void setup() {
-  Serial.begin(9600);
+  Serial.begin(SERIAL_BAUD);
   dht.begin();
-  pinMode(soilMoisture, INPUT);
-  pinMode(IN1, OUTPUT);
-  pinMode(IN2, OUTPUT);
-  pinMode(IN3, OUTPUT);
-  pinMode(IN4, OUTPUT);
-  // pinMode(IN5, OUTPUT);
-  // pinMode(IN6, OUTPUT);
-  // pinMode(IN7, OUTPUT);
-  // pinMode(IN8, OUTPUT);
-  pinMode(ENA, OUTPUT);
-  pinMode(ENB, OUTPUT);
-  pinMode(redPin, OUTPUT);
-  pinMode(greenPin, OUTPUT);
+
+  pinMode(SOIL_MOISTURE_PIN, INPUT);
+
+  pinMode(PUMP1_IN1, OUTPUT);
+  pinMode(PUMP1_IN2, OUTPUT);
+  pinMode(PUMP2_IN3, OUTPUT);
+  pinMode(PUMP2_IN4, OUTPUT);
+
+  pinMode(PUMP1_ENA, OUTPUT);
+  pinMode(PUMP2_ENB, OUTPUT);
+
+  pinMode(LED_RED_PIN, OUTPUT);
+  pinMode(LED_GREEN_PIN, OUTPUT);
+
   Serial.println("Setup is running");
-  digitalWrite(ENA, HIGH);
-  delay(800);
-};
 
-float hif;
+  // Enable the pump 1 driver channel.
+  digitalWrite(PUMP1_ENA, HIGH);
+  delay(STARTUP_DELAY_MS);
+}
 
-void loop() {  
-
-  int soilMoistData = analogRead(soilMoisture);
+void loop() {
+  int soilMoistData = analogRead(SOIL_MOISTURE_PIN);
   float h = dht.readHumidity();
   float t = dht.readTemperature();
   float f = dht.readTemperature(true);
   float hif = dht.computeHeatIndex(f, h);
   float hic = dht.computeHeatIndex(t, h, false);
+  (void)hif;  // heat index is computed but not displayed, as in the original
+  (void)hic;
 
-  if (soilMoistData > 950) {
-    Pump1_on();
-    setColor(255, 0);
-    Serial.println("Dry > Motor ON");
-    Serial.println("-----------------------");
-  } else if(soilMoistData >= 400 && soilMoistData <= 950) {
-    Pump1_on();
-    setColor(255, 0);
-    Serial.println("Moist > Motor ON");
-    Serial.println("-----------------------");
-  } else if(soilMoistData < 400 ) {
-    Pump1_on();
-    setColor(255, 0);
-    Serial.println("Wet > Motor ON");
-    Serial.println("-----------------------");
-  }
+  irrigation::Decision decision = irrigation::decide(soilMoistData);
+  applyPump1(decision.pump1On);
+  setColor(decision.led.red, decision.led.green);
+  Serial.println(decision.label);
+  Serial.println("-----------------------");
 
-  delay(500);
+  delay(POST_DECISION_DELAY_MS);
 
   Serial.println("----------MORE INFO-------------");
   Serial.println("Temperature: " + String(f) + "°F");
   Serial.println("Humidity: " + String(h) + "%");
   Serial.println("-----------------------");
 
-
-  delay(2000);
-
+  delay(LOOP_DELAY_MS);
 }

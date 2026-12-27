@@ -1,5 +1,8 @@
 #pragma once
 
+#include <stdint.h>
+
+
 // ---------------------------------------------------------------------------
 // Hardware configuration for the Smart Irrigation controller (Arduino Uno).
 // Pin assignments are unchanged from the original Smart_Irrigation.ino.
