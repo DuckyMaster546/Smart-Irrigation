@@ -1,0 +1,28 @@
+# Arduino build output
+build/
+*.hex
+*.elf
+*.eep
+*.bin
+*.lst
+*.map
+
+# arduino-cli / PlatformIO
+.arduino/
+.pio/
+.pioenvs/
+.piolibdeps/
+
+# Host-side test binaries
+tests/build/
+*.o
+*.a
+*.out
+
+# Editors and OS files
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db
